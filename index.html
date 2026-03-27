@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Card Draw</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --green: #1a6b3c;
+    --dark-green: #0f4425;
+    --felt: #2d8a56;
+    --gold: #f5c842;
+    --red: #d32f2f;
+    --sidebar-width: 280px;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--dark-green);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 28px;
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    text-align: center;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    color: var(--gold);
+    text-shadow: 2px 2px 6px rgba(0,0,0,.4);
+    letter-spacing: 1px;
+  }
+
+  .header p {
+    margin-top: 6px;
+    font-size: .95rem;
+    opacity: .8;
+  }
+
+  /* ===== MONEY BAR ===== */
+  .money-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(0,0,0,.25);
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .money-bar .balance {
+    color: var(--gold);
+    font-size: 1.5rem;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  .money-bar .cost {
+    font-size: .85rem;
+    opacity: .7;
+    font-weight: 400;
+  }
+
+  /* ===== TABLE AREA ===== */
+  .table-area {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ===== DECK ===== */
+  .deck-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .deck {
+    width: 140px;
+    height: 200px;
+    background: linear-gradient(135deg, #1a3a8a, #0d1f5c);
+    border-radius: 12px;
+    border: 3px solid #fff;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 4px 4px 0 rgba(0,0,0,.3), 6px 6px 0 rgba(26,58,138,.5), 0 8px 24px rgba(0,0,0,.4);
+    transition: transform .15s, box-shadow .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+
+  .deck:hover {
+    transform: translateY(-4px);
+    box-shadow: 4px 6px 0 rgba(0,0,0,.3), 6px 8px 0 rgba(26,58,138,.5), 0 12px 32px rgba(0,0,0,.5);
+  }
+
+  .deck:active {
+    transform: translateY(0);
+  }
+
+  .deck.disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .deck-pattern {
+    width: 110px;
+    height: 170px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .deck-pattern::after {
+    content: "♠♥♦♣";
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    opacity: .5;
+  }
+
+  .deck-label {
+    font-size: .85rem;
+    opacity: .7;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* ===== DRAWN CARD ===== */
+  .drawn-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 160px;
+    min-height: 240px;
+    justify-content: center;
+  }
+
+  .card {
+    width: 150px;
+    height: 210px;
+    background: #fff;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3);
+    animation: cardFlip .4s ease-out;
+    position: relative;
+    padding: 10px;
+  }
+
+  @keyframes cardFlip {
+    0% { transform: rotateY(90deg) scale(.8); opacity: 0; }
+    100% { transform: rotateY(0) scale(1); opacity: 1; }
+  }
+
+  .card .card-corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+
+  .card .card-corner.top { top: 8px; left: 10px; }
+  .card .card-corner.bottom { bottom: 8px; right: 10px; transform: rotate(180deg); }
+
+  .card .card-corner .value {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .card .card-corner .suit-small {
+    font-size: .9rem;
+  }
+
+  .card .card-center {
+    font-size: 3.2rem;
+  }
+
+  .card.red { color: var(--red); }
+  .card.black { color: #222; }
+
+  .card-placeholder {
+    width: 150px;
+    height: 210px;
+    border: 3px dashed rgba(255,255,255,.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .85rem;
+    opacity: .4;
+    text-align: center;
+    padding: 12px;
+  }
+
+  /* ===== RESULT MESSAGE ===== */
+  .result {
+    text-align: center;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .result .prize-text {
+    font-size: 1.5rem;
+    font-weight: 700;
+    animation: popIn .3s ease-out;
+  }
+
+  .result .prize-text.win { color: var(--gold); }
+  .result .prize-text.lose { color: #ff8a80; }
+  .result .prize-text.even { color: #90caf9; }
+
+  .result .net-text {
+    font-size: .9rem;
+    opacity: .7;
+    margin-top: 4px;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(.5); opacity: 0; }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ===== SIDEBAR (desktop) ===== */
+  .sidebar {
+    width: var(--sidebar-width);
+    background: rgba(0,0,0,.3);
+    backdrop-filter: blur(6px);
+    border-left: 1px solid rgba(255,255,255,.1);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+
+  .sidebar h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--gold);
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,.15);
+    padding-bottom: 10px;
+  }
+
+  .prize-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .85rem;
+  }
+
+  .prize-table th {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,.2);
+    color: var(--gold);
+    font-weight: 600;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .prize-table td {
+    padding: 8px 8px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    vertical-align: middle;
+  }
+
+  .prize-table .cards-col {
+    font-weight: 600;
+  }
+
+  .prize-table .prize-col {
+    text-align: right;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .prize-table .prob-col {
+    text-align: center;
+    opacity: .65;
+    font-size: .78rem;
+  }
+
+  .prize-table tr.highlight td {
+    background: rgba(245, 200, 66, .12);
+    border-radius: 4px;
+  }
+
+  .sidebar .stats {
+    background: rgba(0,0,0,.2);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: .82rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .stats .stat-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .stats .stat-label { opacity: .6; }
+  .stats .stat-value { font-weight: 700; }
+
+  /* ===== MOBILE: bottom bar ===== */
+  @media (max-width: 768px) {
+    .app {
+      flex-direction: column;
+    }
+
+    .main {
+      min-height: auto;
+      padding: 20px 16px;
+      padding-bottom: 16px;
+      flex: 1;
+    }
+
+    .header h1 { font-size: 1.6rem; }
+
+    .table-area { gap: 24px; }
+
+    .deck { width: 110px; height: 160px; }
+    .deck-pattern { width: 84px; height: 130px; }
+    .card, .card-placeholder { width: 120px; height: 170px; }
+    .card .card-center { font-size: 2.4rem; }
+
+    .sidebar {
+      width: 100%;
+      border-left: none;
+      border-top: 1px solid rgba(255,255,255,.15);
+      max-height: 40vh;
+      padding: 16px;
+    }
+  }
+
+  /* ===== BUST OVERLAY ===== */
+  .bust-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bust-overlay.show { display: flex; }
+
+  .bust-box {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+    max-width: 400px;
+    animation: popIn .4s ease-out;
+  }
+
+  .bust-box h2 {
+    font-family: 'Playfair Display', serif;
+    color: var(--gold);
+    font-size: 2rem;
+    margin-bottom: 12px;
+  }
+
+  .bust-box p {
+    margin-bottom: 20px;
+    opacity: .8;
+  }
+
+  .bust-box button {
+    background: var(--gold);
+    color: #000;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s;
+  }
+
+  .bust-box button:hover {
+    background: #ffe082;
+  }
+
+  /* ===== HISTORY LOG ===== */
+  .history-title {
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: .5;
+    text-align: center;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: .78rem;
+  }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,.04);
+  }
+
+  .history-item .hi-card { font-weight: 600; }
+  .history-item .hi-prize.win { color: var(--gold); }
+  .history-item .hi-prize.lose { color: #ff8a80; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="main">
+    <div class="header">
+      <h1>♠ Lucky Card Draw ♥</h1>
+      <p>Pay $5, draw a card, win up to $25!</p>
+    </div>
+
+    <div class="money-bar">
+      <span>Balance:</span>
+      <span class="balance" id="balance">$100</span>
+      <span class="cost">($5 per draw)</span>
+    </div>
+
+    <div class="table-area">
+      <div class="deck-wrapper">
+        <div class="deck" id="deck" title="Click to draw a card!">
+          <div class="deck-pattern"></div>
+        </div>
+        <span class="deck-label">Click to draw</span>
+      </div>
+
+      <div class="drawn-area" id="drawn-area">
+        <div class="card-placeholder">Draw a card<br>to begin!</div>
+      </div>
+    </div>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <div class="sidebar">
+    <h2>Prize Table</h2>
+    <table class="prize-table" id="prize-table">
+      <thead>
+        <tr>
+          <th>Cards</th>
+          <th>Prob</th>
+          <th style="text-align:right">Prize</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-tier="ace">
+          <td class="cards-col">A</td>
+          <td class="prob-col">7.7%</td>
+          <td class="prize-col">$25</td>
+        </tr>
+        <tr data-tier="king">
+          <td class="cards-col">K</td>
+          <td class="prob-col">7.7%</td>
+          <td class="prize-col">$10</td>
+        </tr>
+        <tr data-tier="10jq">
+          <td class="cards-col">10, J, Q</td>
+          <td class="prob-col">23.1%</td>
+          <td class="prize-col">$5</td>
+        </tr>
+        <tr data-tier="789">
+          <td class="cards-col">7, 8, 9</td>
+          <td class="prob-col">23.1%</td>
+          <td class="prize-col">$3</td>
+        </tr>
+        <tr data-tier="456">
+          <td class="cards-col">4, 5, 6</td>
+          <td class="prob-col">23.1%</td>
+          <td class="prize-col">$1</td>
+        </tr>
+        <tr data-tier="23">
+          <td class="cards-col">2, 3</td>
+          <td class="prob-col">15.4%</td>
+          <td class="prize-col">$0</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="stats" id="stats">
+      <div class="stat-row">
+        <span class="stat-label">Rounds Played</span>
+        <span class="stat-value" id="stat-rounds">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Total Spent</span>
+        <span class="stat-value" id="stat-spent">$0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Total Won</span>
+        <span class="stat-value" id="stat-won">$0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Net Profit</span>
+        <span class="stat-value" id="stat-net">$0</span>
+      </div>
+    </div>
+
+    <div class="history-title">Draw History</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<!-- Bust overlay -->
+<div class="bust-overlay" id="bust-overlay">
+  <div class="bust-box">
+    <h2>You're Broke!</h2>
+    <p>You've run out of money.<br>Refresh the page to try again with $100.</p>
+    <button onclick="location.reload()">Play Again ($100)</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ===== CONSTANTS =====
+  const STARTING_MONEY = 100;
+  const COST_PER_PLAY = 5;
+
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const SUIT_COLORS = { '♠': 'black', '♥': 'red', '♦': 'red', '♣': 'black' };
+  const VALUES = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+  // Prize lookup by card value
+  const PRIZES = {
+    '2': 0, '3': 0,
+    '4': 1, '5': 1, '6': 1,
+    '7': 3, '8': 3, '9': 3,
+    '10': 5, 'J': 5, 'Q': 5,
+    'K': 10,
+    'A': 25
+  };
+
+  // Tier lookup for highlighting
+  const TIER_MAP = {
+    '2': '23', '3': '23',
+    '4': '456', '5': '456', '6': '456',
+    '7': '789', '8': '789', '9': '789',
+    '10': '10jq', 'J': '10jq', 'Q': '10jq',
+    'K': 'king',
+    'A': 'ace'
+  };
+
+  // ===== STATE =====
+  let balance = STARTING_MONEY;
+  let rounds = 0;
+  let totalSpent = 0;
+  let totalWon = 0;
+  let isDrawing = false;
+
+  // ===== DOM =====
+  const balanceEl = document.getElementById('balance');
+  const deckEl = document.getElementById('deck');
+  const drawnArea = document.getElementById('drawn-area');
+  const resultEl = document.getElementById('result');
+  const bustOverlay = document.getElementById('bust-overlay');
+  const historyList = document.getElementById('history-list');
+  const prizeTable = document.getElementById('prize-table');
+
+  const statRounds = document.getElementById('stat-rounds');
+  const statSpent = document.getElementById('stat-spent');
+  const statWon = document.getElementById('stat-won');
+  const statNet = document.getElementById('stat-net');
+
+  // ===== HELPERS =====
+  function randomCard() {
+    const value = VALUES[Math.floor(Math.random() * VALUES.length)];
+    const suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+    return { value, suit };
+  }
+
+  function updateBalance() {
+    balanceEl.textContent = '$' + balance;
+  }
+
+  function updateStats() {
+    statRounds.textContent = rounds;
+    statSpent.textContent = '$' + totalSpent;
+    statWon.textContent = '$' + totalWon;
+    const net = totalWon - totalSpent;
+    statNet.textContent = (net >= 0 ? '+$' : '-$') + Math.abs(net);
+    statNet.style.color = net >= 0 ? '#81c784' : '#ff8a80';
+  }
+
+  function highlightTier(tier) {
+    prizeTable.querySelectorAll('tbody tr').forEach(tr => {
+      tr.classList.toggle('highlight', tr.dataset.tier === tier);
+    });
+  }
+
+  function clearHighlight() {
+    prizeTable.querySelectorAll('tbody tr').forEach(tr => {
+      tr.classList.remove('highlight');
+    });
+  }
+
+  function addHistory(card, prize) {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    const isWin = prize > 0;
+    item.innerHTML =
+      '<span class="hi-card">' + card.value + card.suit + '</span>' +
+      '<span class="hi-prize ' + (isWin ? 'win' : 'lose') + '">' +
+        (isWin ? '+$' + prize : '$0') +
+      '</span>';
+    historyList.prepend(item);
+  }
+
+  function renderCard(card) {
+    const colorClass = SUIT_COLORS[card.suit];
+    drawnArea.innerHTML =
+      '<div class="card ' + colorClass + '">' +
+        '<div class="card-corner top">' +
+          '<span class="value">' + card.value + '</span>' +
+          '<span class="suit-small">' + card.suit + '</span>' +
+        '</div>' +
+        '<div class="card-center">' + card.suit + '</div>' +
+        '<div class="card-corner bottom">' +
+          '<span class="value">' + card.value + '</span>' +
+          '<span class="suit-small">' + card.suit + '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function showResult(prize) {
+    let cls, text;
+    if (prize === 0) {
+      cls = 'lose';
+      text = 'No prize — House wins!';
+    } else if (prize === COST_PER_PLAY) {
+      cls = 'even';
+      text = 'Won $' + prize + ' — Break even!';
+    } else if (prize > COST_PER_PLAY) {
+      cls = 'win';
+      text = 'Won $' + prize + '! 🎉 Profit: +$' + (prize - COST_PER_PLAY);
+    } else {
+      cls = 'lose';
+      text = 'Won $' + prize + ' — Net loss: -$' + (COST_PER_PLAY - prize);
+    }
+
+    resultEl.innerHTML =
+      '<div class="prize-text ' + cls + '">' + text + '</div>' +
+      '<div class="net-text">Cost: $' + COST_PER_PLAY + ' | Prize: $' + prize + '</div>';
+  }
+
+  // ===== DRAW =====
+  function draw() {
+    if (isDrawing) return;
+    if (balance < COST_PER_PLAY) {
+      bustOverlay.classList.add('show');
+      return;
+    }
+
+    isDrawing = true;
+    deckEl.classList.add('disabled');
+
+    // Deduct cost
+    balance -= COST_PER_PLAY;
+    totalSpent += COST_PER_PLAY;
+    rounds++;
+    updateBalance();
+
+    // Draw card
+    const card = randomCard();
+    const prize = PRIZES[card.value];
+    const tier = TIER_MAP[card.value];
+
+    // Show card
+    renderCard(card);
+    highlightTier(tier);
+
+    // Award prize
+    balance += prize;
+    totalWon += prize;
+    updateBalance();
+    updateStats();
+
+    showResult(prize);
+    addHistory(card, prize);
+
+    // Check bust after a moment
+    setTimeout(function() {
+      if (balance < COST_PER_PLAY) {
+        bustOverlay.classList.add('show');
+      }
+      isDrawing = false;
+      deckEl.classList.remove('disabled');
+    }, 500);
+  }
+
+  // ===== EVENT LISTENERS =====
+  deckEl.addEventListener('click', draw);
+
+  // Keyboard: space or enter to draw
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      draw();
+    }
+  });
+
+  // ===== INIT =====
+  updateBalance();
+  updateStats();
+})();
+</script>
+
+</body>
+</html>
